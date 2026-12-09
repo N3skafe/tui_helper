@@ -267,7 +267,7 @@ These checks stayed as designed:
 
 ### Releases and tests
 
-Published releases are v1.0.0, v1.1.0, and v1.1.1. Each release has `tui.exe` and `tui.exe.sha256`. v1.1.1 is the build published on 2026-11-12. The security changes from 2026-12-09 are on `main` at `8753dcd`. An exe that contains those changes appears on the Releases page when the next release is published.
+Published releases are v1.0.0, v1.1.0, v1.1.1, and v1.1.2. Each release has `tui.exe` and `tui.exe.sha256`. v1.1.1 is the build published on 2026-11-12. v1.1.2 includes the security changes from 2026-12-09, commit `8753dcd`, and the `project tsuna` startup line.
 
 ## License
 
@@ -546,7 +546,7 @@ Windows 한 줄에 cmd 내장 명령, PATH 프로그램, PowerShell 문법이 �
 
 ### 릴리스와 테스트
 
-공개 릴리스는 v1.0.0, v1.1.0, v1.1.1입니다. 각 릴리스에 `tui.exe`와 `tui.exe.sha256`가 있습니다. v1.1.1은 2026-11-12에 공개된 빌드입니다. 2026-12-09 보안 수정은 `main`의 `8753dcd`에 있습니다. 그 수정이 들어 있는 exe는 다음 릴리스를 공개할 때 Releases 페이지에 올라갑니다.
+공개 릴리스는 v1.0.0, v1.1.0, v1.1.1, v1.1.2입니다. 각 릴리스에 `tui.exe`와 `tui.exe.sha256`가 있습니다. v1.1.1은 2026-11-12에 공개된 빌드입니다. v1.1.2에는 2026-12-09 보안 수정인 `8753dcd`와 `project tsuna` 시작 줄이 들어 있습니다.
 
 ## 라이선스
 
