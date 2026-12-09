@@ -1,10 +1,21 @@
-# tui helper
+# tui helper (project tsuna)
 
 A terminal prompt that lists candidates and a short description under the input line. Choosing a candidate does not run a command. Enter submits that line in the foreground and shows its stdout, stderr, and exit status.
 
 The program UI and Windows command text are English, including on a Korean Windows install.
 
 Download `tui.exe` if you only want to run the program. Python is not required for that file. Building or changing the source needs Python 3.10 or newer and `prompt_toolkit`.
+
+[Run it](#download-the-exe) · [Engineering record](#engineering-record) · [한국어](#한국어)
+
+## What this shows
+
+- Choosing a candidate does not run it. Enter while the menu is open accepts the candidate. The next Enter, with the menu closed, runs that line in the foreground.
+- On Windows, cmd is the default shell. A line goes to PowerShell when its command name or its syntax is PowerShell. The submitted text stays as typed. Variables and functions do not last to the next line.
+- `cmd.exe`, `powershell.exe`, and `icacls.exe` come from the System32 directory Windows reports. A `SystemRoot` value that points somewhere else is ignored. The installers call that System32 `icacls.exe`.
+- The file to download is `tui.exe`. The first run copies it to `%LOCALAPPDATA%\tui_helper` and appends that folder to the user PATH. A new cmd or PowerShell window then starts it with `tui`.
+- The release installer downloads from the GitHub releases of `N3skafe/tui_helper` and checks `tui.exe.sha256` when that file is a 64-digit hash. The workflow pins each action to a commit SHA. The exe has no Authenticode signature because there is no certificate.
+- `test_completion.py` and `test_execution.py` cover the programmed behavior. The manual checks are in [Engineering record](#engineering-record).
 
 ## Download the exe
 
@@ -215,6 +226,49 @@ Linux:
 
 `test_completion.py` checks candidates, descriptions, order, and the replacement position. `test_execution.py` checks command classification, results, failures, missing commands, a persistent `cd`, and that accepting a completion does not execute it. Neither opens an interactive terminal. Typing in Windows Terminal or a Linux terminal, resizing the window, and Ctrl+C against a real console are not covered by these tests.
 
+## Engineering record
+
+### Problem
+
+One Windows line can contain a cmd builtin, a program on PATH, and PowerShell syntax. The menu has to show candidates before anything runs, and the submitted line has to run only after the menu is closed.
+
+### Checks during implementation
+
+- `ddodiag` prints nothing and exits 0. The screen shows `[exit 0]` because that program produced no output.
+- `sfc /?` through a pipe does not list its switches. `/SCANNOW`, `/VERIFYONLY`, `/SCANFILE=`, and `/VERIFYFILE=` are a fixed completion list.
+- `git log -h` does not list `--oneline` or `--graph`. Those options are a separate list.
+- Passing `diskpart.exe` through cmd quoting damaged the parameters, and diskpart rejects a normal token before it reads a script. The program runs `diskpart.exe /s` on a script file and does not open a UAC prompt. When the process is already elevated, it prints that diskpart will use that permission.
+- cmd searches the current folder. PowerShell does not. In this folder, cmd accepts `tui` and PowerShell needs `.\tui`. After the install folder is on the user PATH, a new terminal accepts `tui` in both.
+- Korean Windows often uses an OEM code page, and some help text arrives as UTF-16. Decoding tries a UTF-16 BOM, a high ratio of NUL bytes, strict UTF-8, then the console code page. The program UI is set to English.
+
+### Security review
+
+| Check | Change |
+| --- | --- |
+| An `icacls` earlier on PATH could run during install | Both installers call `icacls.exe` from `[Environment]::SystemDirectory` |
+| Environment variables could redirect the release download | The URL is the GitHub release for `N3skafe/tui_helper` |
+| The diskpart script was created in the public temp directory before its ACL was narrowed | `%LOCALAPPDATA%\tui_helper\scripts` is limited to the current user first, and the script is removed when diskpart returns |
+| A NUL byte inside a line can truncate a Windows command line | The process is not started, and an error is printed |
+| `SystemRoot` can point away from the real Windows directory | That value is ignored. System32 comes from Windows |
+| Another user could read the history file | The file ACL is the current user. A line that starts with a space is not stored |
+| Action tags can move and change what the workflow runs | The workflow pins each action to a commit SHA |
+| The installer could not compare the downloaded exe with the release hash | `tui.exe.sha256` is checked when it contains a 64-digit hash |
+
+These checks stayed as designed:
+
+- The cmd form `cmd.exe /d /s /c` kept `echo hello" & echo extra` as one printed line. The second `echo` did not run.
+- A PowerShell line that starts with `-nop -c ...` is a command name inside the script. It is handled inside that script.
+- Switch help runs System32 `name.exe /?` by its full path. A program of the same name earlier on PATH is left unused for that lookup.
+- Git completion uses `git` on PATH and skips a git binary whose directory is the current folder.
+- A hash file from the same release shows whether the exe bytes changed. It does not identify the publisher. The exe is unsigned because there is no certificate.
+- A double-clicked exe installs the file that was launched. The hash check lives in `install-release.ps1`.
+- The program opens no listening port, sends no telemetry, and has no self-update.
+- Passwords saved in the history file stay plain text. Limits and the in-app help say so.
+
+### Releases and tests
+
+Published releases are v1.0.0, v1.1.0, and v1.1.1. Each release has `tui.exe` and `tui.exe.sha256`. v1.1.1 is the build published on 2026-11-12. The security changes from 2026-12-09 are on `main` at `8753dcd`. An exe that contains those changes appears on the Releases page when the next release is published.
+
 ## License
 
 This project is licensed under the MIT License. See `LICENSE`. You may use, modify, and redistribute it if that copyright notice stays with the copy.
@@ -223,11 +277,24 @@ This project is licensed under the MIT License. See `LICENSE`. You may use, modi
 
 # 한국어
 
+tui helper (project tsuna)
+
 입력줄 아래에 후보와 짧은 설명을 보여주는 터미널 프롬프트입니다. 후보를 고르는 동안에는 아무 것도 실행하지 않습니다. Enter로 줄을 제출하면 그 줄만 포그라운드에서 실행하고, stdout, stderr, 종료 상태를 보여 줍니다.
 
 프로그램 화면과 Windows 명령 설명은 한글 Windows에서도 영어입니다.
 
 실행만 할 때는 `tui.exe`를 받으면 됩니다. 그 파일에는 Python이 필요 없습니다. 소스를 빌드하거나 수정할 때만 Python 3.10 이상과 `prompt_toolkit`가 필요합니다.
+
+[실행](#exe-받기) · [구현 기록](#구현-기록) · [English](#tui-helper-project-tsuna)
+
+## 이 프로젝트에서 볼 점
+
+- 후보를 고르는 동안에는 실행하지 않습니다. 메뉴가 열린 Enter는 후보를 확정하고, 메뉴가 닫힌 다음 Enter가 그 줄을 포그라운드에서 실행합니다.
+- Windows에서 기본 셸은 cmd입니다. 명령 이름이나 문법이 PowerShell일 때 그 줄을 PowerShell로 보냅니다. 제출한 문장은 그대로 둡니다. 변수와 함수는 다음 줄까지 유지되지 않습니다.
+- `cmd.exe`, `powershell.exe`, `icacls.exe`는 Windows가 알려 주는 System32에서 가져옵니다. 다른 곳을 가리키는 `SystemRoot`는 무시합니다. 설치 프로그램은 그 System32의 `icacls.exe`를 호출합니다.
+- 받을 파일은 `tui.exe`입니다. 첫 실행이 `%LOCALAPPDATA%\tui_helper`로 복사하고 그 폴더를 사용자 PATH 뒤에 붙입니다. 새 cmd와 PowerShell 창에서는 `tui`로 시작합니다.
+- 릴리스 설치는 `N3skafe/tui_helper`의 GitHub 릴리스에서 받고, `tui.exe.sha256`가 64자리 해시일 때 검사합니다. 워크플로의 각 액션은 커밋 SHA에 고정되어 있습니다. 서명 인증서가 없어서 exe에는 Authenticode 서명이 없습니다.
+- 프로그램 동작은 `test_completion.py`와 `test_execution.py`가 검사합니다. 직접 확인한 항목은 [구현 기록](#구현-기록)에 있습니다.
 
 ## exe 받기
 
@@ -437,6 +504,49 @@ Linux:
 ```
 
 `test_completion.py`는 후보, 설명, 순서, 치환 위치를 확인합니다. `test_execution.py`는 명령 분류, 실행 결과, 실패와 없는 명령, `cd` 유지, 완성 수용이 실행되지 않는 것을 확인합니다. 둘 다 대화형 터미널을 열지 않습니다. Windows Terminal이나 Linux 터미널에서 직접 입력하는 동작, 창 크기 변경, 실제 콘솔에서 실행 중 Ctrl+C는 이 테스트로 확인하지 않습니다.
+
+## 구현 기록
+
+### 문제
+
+Windows 한 줄에 cmd 내장 명령, PATH 프로그램, PowerShell 문법이 함께 들어갈 수 있습니다. 메뉴는 실행 전에 후보를 보여주고, 제출된 줄은 메뉴가 닫힌 뒤에 실행합니다.
+
+### 구현하면서 확인한 동작
+
+- `ddodiag`는 출력이 없고 종료 코드가 0입니다. 그 프로그램이 출력하지 않았기 때문에 화면에는 `[exit 0]`만 남습니다.
+- `sfc /?`를 파이프로 읽으면 스위치가 나오지 않습니다. `/SCANNOW`, `/VERIFYONLY`, `/SCANFILE=`, `/VERIFYFILE=`는 고정 완성 목록입니다.
+- `git log -h`에는 `--oneline`과 `--graph`가 없습니다. 그 옵션은 별도 목록입니다.
+- `diskpart.exe`를 cmd 인용으로 넘기면 매개변수가 깨지고, diskpart는 스크립트를 읽기 전에 일반 권한 토큰을 거부합니다. 이 프로그램은 스크립트 파일로 `diskpart.exe /s`를 실행하고 UAC 창을 띄우지 않습니다. 이미 관리자로 실행 중이면 diskpart가 그 권한을 쓴다고 한 줄 출력합니다.
+- cmd는 현재 폴더를 검색하고 PowerShell은 검색하지 않습니다. 이 폴더에서 cmd는 `tui`를 받아들이고 PowerShell은 `.\tui`가 필요합니다. 설치 폴더가 사용자 PATH에 있으면 새 터미널의 둘 다 `tui`를 받아들입니다.
+- 한글 Windows는 OEM 코드 페이지를 쓰는 경우가 많고, 일부 도움말은 UTF-16으로 옵니다. 디코더는 UTF-16 BOM, 높은 NUL 비율, 엄격한 UTF-8, 콘솔 코드 페이지 순서로 읽습니다. 프로그램 화면은 영어로 고정합니다.
+
+### 보안 점검
+
+| 확인 | 수정 |
+| --- | --- |
+| PATH 앞의 `icacls`가 설치 중에 실행될 수 있음 | 두 설치 스크립트 모두 `[Environment]::SystemDirectory`의 `icacls.exe`를 호출 |
+| 환경 변수로 릴리스 다운로드 주소를 바꿀 수 있음 | 주소는 `N3skafe/tui_helper`의 GitHub 릴리스 |
+| diskpart 스크립트가 공용 임시 폴더에 생긴 뒤 권한이 좁혀짐 | `%LOCALAPPDATA%\tui_helper\scripts`를 먼저 현재 사용자 전용으로 잠그고, diskpart가 끝나면 스크립트를 삭제 |
+| 줄 중간의 NUL이 Windows 명령줄을 자를 수 있음 | 프로세스를 시작하지 않고 오류를 출력 |
+| `SystemRoot`가 실제 Windows 폴더와 다른 곳을 가리킬 수 있음 | 그 값은 무시하고 System32는 Windows에서 가져옴 |
+| 다른 사용자가 기록 파일을 읽을 수 있음 | 파일 ACL은 현재 사용자. 공백으로 시작하는 줄은 저장하지 않음 |
+| 액션 태그가 움직이면 워크플로가 실행하는 내용이 바뀜 | 워크플로의 각 액션을 커밋 SHA에 고정 |
+| 설치 프로그램이 받은 exe와 릴리스 해시를 비교할 수 없음 | `tui.exe.sha256`가 64자리 해시일 때 검사 |
+
+확인 뒤 설계 그대로 둔 항목입니다.
+
+- `cmd.exe /d /s /c`로 `echo hello" & echo extra`를 실행하면 한 줄로 출력됐습니다. 두 번째 `echo`는 실행되지 않았습니다.
+- `-nop -c ...`로 시작하는 PowerShell 줄은 스크립트 안의 명령 이름입니다. 그 스크립트 안에서 처리됩니다.
+- 스위치 도움말은 System32의 `이름.exe /?`를 전체 경로로 실행합니다. PATH 앞에 있는 같은 이름 프로그램은 이 조회에 쓰지 않습니다.
+- git 자동완성은 PATH의 `git`을 쓰고, 현재 폴더에 있는 git 바이너리는 건너뜁니다.
+- 같은 릴리스의 해시 파일은 exe 바이트가 바뀌었는지를 보여 줍니다. 게시자를 증명하지는 않습니다. 인증서가 없어서 exe는 서명되어 있지 않습니다.
+- 두 번 눌러 실행한 exe는 그 파일 자신을 설치합니다. 해시 검사는 `install-release.ps1`에 있습니다.
+- 이 프로그램은 수신 포트를 열지 않고, 원격 측정을 보내지 않으며, 스스로 업데이트하지 않습니다.
+- 기록 파일에 저장된 암호는 평문입니다. 제한 사항과 프로그램 도움말에 적어 두었습니다.
+
+### 릴리스와 테스트
+
+공개 릴리스는 v1.0.0, v1.1.0, v1.1.1입니다. 각 릴리스에 `tui.exe`와 `tui.exe.sha256`가 있습니다. v1.1.1은 2026-11-12에 공개된 빌드입니다. 2026-12-09 보안 수정은 `main`의 `8753dcd`에 있습니다. 그 수정이 들어 있는 exe는 다음 릴리스를 공개할 때 Releases 페이지에 올라갑니다.
 
 ## 라이선스
 

@@ -390,7 +390,7 @@ def main() -> None:
     )
     session.default_buffer.on_text_insert.add_handler(_resume_completion(completer))
     prefer_english()
-    print("tui helper | type help, Ctrl+D quits")
+    print("tui helper (project tsuna) | type help, Ctrl+D quits")
     nesting: tuple[str, ...] | None = None
     while True:
         completer.suppress_while_typing = False
