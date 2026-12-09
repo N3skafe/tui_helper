@@ -347,6 +347,14 @@ def run_shell(
     text for tests and does not read the terminal.
     """
     prefer_english()
+    if "\x00" in command:
+        return CommandResult(
+            1,
+            "",
+            "shell: command contains a NUL byte and was not run.\n",
+            False,
+            command,
+        )
     if os.name == "nt" and has_trailing_continuation_backtick(command):
         print(_CONTINUATION_HINT)
     launch = shell_launch(command)

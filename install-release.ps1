@@ -78,10 +78,10 @@ function Get-ReleaseFiles {
     param([string]$Directory)
     $exe = Join-Path $Directory 'tui.exe'
     $sha = Join-Path $Directory 'tui.exe.sha256'
-    $exeUrl = if ($env:TUI_RELEASE_EXE_URL) { $env:TUI_RELEASE_EXE_URL } else { "https://github.com/$repo/releases/latest/download/tui.exe" }
-    $shaUrl = if ($env:TUI_RELEASE_SHA_URL) { $env:TUI_RELEASE_SHA_URL } else { "https://github.com/$repo/releases/latest/download/tui.exe.sha256" }
+    $exeUrl = "https://github.com/$repo/releases/latest/download/tui.exe"
+    $shaUrl = "https://github.com/$repo/releases/latest/download/tui.exe.sha256"
 
-    if ((Test-GhAuthenticated) -and -not $env:TUI_RELEASE_EXE_URL) {
+    if (Test-GhAuthenticated) {
         Write-Host 'Downloading the latest release with gh.'
         & gh release download --repo $repo --pattern tui.exe --dir $Directory --clobber
         if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $exe)) {
@@ -172,7 +172,7 @@ try {
     }
 
     $account = if ($env:USERDOMAIN) { "$env:USERDOMAIN\$env:USERNAME" } else { $env:USERNAME }
-    $icacls = Join-Path $env:SystemRoot 'System32\icacls.exe'
+    $icacls = Join-Path ([Environment]::SystemDirectory) 'icacls.exe'
     if ($account -and (Test-Path -LiteralPath $icacls)) {
         & $icacls $destExe /inheritance:r /grant:r "${account}:(F)" 'SYSTEM:(F)' 1>$null 2>$null
     }

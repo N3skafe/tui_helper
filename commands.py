@@ -295,11 +295,11 @@ def is_windows_admin() -> bool:
         return False
 
 
-def restrict_to_current_user(path: str) -> None:
-    """Leave the file readable by the current user only. Failures are ignored."""
+def restrict_to_current_user(path: str, *, directory: bool = False) -> None:
+    """Leave the path readable by the current user only. Failures are ignored."""
     if os.name != "nt":
         try:
-            os.chmod(path, 0o600)
+            os.chmod(path, 0o700 if directory else 0o600)
         except OSError:
             return
         return
@@ -310,9 +310,13 @@ def restrict_to_current_user(path: str) -> None:
     icacls = system_executable("icacls.exe")
     if not account or not os.path.isfile(icacls):
         return
+    if directory:
+        grants = [f"{account}:(OI)(CI)(F)", "SYSTEM:(OI)(CI)(F)"]
+    else:
+        grants = [f"{account}:(F)", "SYSTEM:(F)"]
     try:
         subprocess.run(
-            [icacls, path, "/inheritance:r", "/grant:r", f"{account}:(F)", "SYSTEM:(F)"],
+            [icacls, path, "/inheritance:r", "/grant:r", *grants],
             capture_output=True,
             stdin=subprocess.DEVNULL,
             timeout=10,

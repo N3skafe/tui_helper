@@ -165,7 +165,7 @@ One name is kept when several sources share it, in this order: this program, cmd
 
 `git` is followed by the commands from `git help -a`, external git commands, and aliases. That includes `commit`, `push`, `rebase`, and `stash`. A shell alias that starts with `!` is offered as a name and is not run to discover more words. `-` starts that command's options from `git <command> -h`. `log` and `show` also include options that short help omits, such as `--oneline` and `--graph`. Branches, tags, remotes, and paths follow when the command uses them.
 
-Typing only `netsh` or `diskpart` and pressing Enter does not hand the terminal to that program. The prompt becomes `netsh>` or `diskpart>`, and the next words continue there, as in `wlan show drivers` or `list disk`. `exit` returns to the original prompt. A context such as `netsh wlan` changes the prompt to `netsh wlan>`. netsh help is read once per context. `diskpart` needs an administrator to read disks. This program does not open a UAC prompt. `list` without that permission prints `administrator permission is required` and leaves the prompt in place. `list disk` works when `python main.py` is started from an elevated terminal.
+Typing only `netsh` or `diskpart` and pressing Enter does not hand the terminal to that program. The prompt becomes `netsh>` or `diskpart>`, and the next words continue there, as in `wlan show drivers` or `list disk`. `exit` returns to the original prompt. A context such as `netsh wlan` changes the prompt to `netsh wlan>`. netsh help is read once per context. `diskpart` needs an administrator to read disks. This program does not open a UAC prompt. `list` without that permission prints `administrator permission is required` and leaves the prompt in place. `list disk` works when `python main.py` is started from an elevated terminal. The script is written under `%LOCALAPPDATA%\tui_helper\scripts`, limited to the current user, and removed when diskpart returns.
 
 A token that starts with `/` or `-`, such as `dir /b` or `sfc /sca`, is read from that command's `/?` help when the program is in System32 or is a cmd builtin. Other names use a fixed list, or nothing. `docker`, `npm`, `cd`, and `open` do not use that list. `sfc` prints its switches only on a real console, so `/SCANNOW`, `/VERIFYONLY`, `/SCANFILE=`, and `/VERIFYFILE=` are stored separately. Completion does not search for similar spellings, and it does not run the command the user is typing. The PowerShell name list is read once, on the first search.
 
@@ -177,8 +177,8 @@ After submit, only `help`, `clear`, `exit`, and `cd` are handled here. Every oth
 
 The submitted line is passed unchanged to a new shell process. The program does not attach to the parent cmd or PowerShell session, and it does not load that session's functions, aliases, doskey macros, AutoRun, or unexported shell variables.
 
-- Windows cmd commands and PATH programs: `%SystemRoot%\System32\cmd.exe /d /c` plus the submitted line. `/d` skips CMD AutoRun.
-- PowerShell-only names, and lines that look like PowerShell (`$var = ...`, `if ($x)`, `[string]$x = ...`, `$_`, `@{`, `function`): `%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -Command` plus the submitted line. This is not the parent PowerShell session. Variables and functions do not persist across submissions. A trailing backtick does not continue onto the next line.
+- Windows cmd commands and PATH programs: System32 `cmd.exe /d /s /c` plus the submitted line. System32 comes from Windows. A `SystemRoot` value that points somewhere else is ignored. `/d` skips CMD AutoRun. `/s` keeps quotes that are already inside the line. A line that contains a NUL byte is not started.
+- PowerShell-only names, and lines that look like PowerShell (`$var = ...`, `if ($x)`, `[string]$x = ...`, `$_`, `@{`, `function`): System32 `WindowsPowerShell\v1.0\powershell.exe -NoProfile -Command` plus the submitted line. This is not the parent PowerShell session. Variables and functions do not persist across submissions. A trailing backtick does not continue onto the next line.
 - Linux: `/bin/sh -c` plus the submitted line, or `/usr/bin/sh -c` when `/bin/sh` is missing. This is not a bash login shell.
 
 The Python process environment, including `PATH`, is passed to the child. Values changed with `set` or `export` disappear when that process exits. The next submission starts a new shell. Use this program's `cd` when the directory should last. A `cd` inside the shell lasts only for that process.
@@ -388,7 +388,7 @@ Windows에서 첫 단어를 치면 다음도 앞글자로 맞습니다.
 
 `git` 뒤에는 `git help -a`의 명령, 외부 명령, 별칭이 나옵니다. `commit`, `push`, `rebase`, `stash`가 포함됩니다. `!`로 시작하는 셸 별칭은 이름만 완성하고 실행하지 않습니다. `-`는 `git <명령> -h`의 옵션입니다. `log`와 `show`는 그 짧은 도움말에 없는 `--oneline`, `--graph`도 넣습니다. 브랜치, 태그, 원격, 경로는 그 명령이 쓸 때 이어집니다.
 
-`netsh`나 `diskpart`만 입력하고 Enter를 누르면 그 프로그램으로 터미널을 넘기지 않습니다. 프롬프트가 `netsh>` 또는 `diskpart>`로 바뀌고, `wlan show drivers`나 `list disk`처럼 다음 단어가 이어집니다. `exit`로 원래 프롬프트에 돌아옵니다. `netsh wlan`처럼 컨텍스트만 바꾸면 프롬프트가 `netsh wlan>`가 됩니다. netsh 도움말은 단계마다 한 번만 읽습니다. `diskpart`는 디스크를 읽으려면 관리자 권한이 필요합니다. 이 프로그램은 UAC 창을 띄우지 않습니다. 권한 없이 `list`를 치면 `administrator permission is required`를 출력하고 프롬프트는 남습니다. 관리자 터미널에서 `python main.py`를 실행하면 `list disk`가 동작합니다.
+`netsh`나 `diskpart`만 입력하고 Enter를 누르면 그 프로그램으로 터미널을 넘기지 않습니다. 프롬프트가 `netsh>` 또는 `diskpart>`로 바뀌고, `wlan show drivers`나 `list disk`처럼 다음 단어가 이어집니다. `exit`로 원래 프롬프트에 돌아옵니다. `netsh wlan`처럼 컨텍스트만 바꾸면 프롬프트가 `netsh wlan>`가 됩니다. netsh 도움말은 단계마다 한 번만 읽습니다. `diskpart`는 디스크를 읽으려면 관리자 권한이 필요합니다. 이 프로그램은 UAC 창을 띄우지 않습니다. 권한 없이 `list`를 치면 `administrator permission is required`를 출력하고 프롬프트는 남습니다. 관리자 터미널에서 `python main.py`를 실행하면 `list disk`가 동작합니다. 스크립트는 `%LOCALAPPDATA%\tui_helper\scripts`에 현재 사용자만 읽도록 만든 뒤, diskpart가 끝나면 지웁니다.
 
 `dir /b`, `sfc /sca`처럼 `/` 또는 `-`로 시작하는 토큰은 그 프로그램이 System32에 있거나 cmd 내장 명령일 때 `/?` 도움말에서 읽습니다. 그 외 이름은 고정 목록만 쓰거나 비워 둡니다. `docker`, `npm`, `cd`, `open`은 이 목록을 쓰지 않습니다. `sfc`는 스위치가 실제 콘솔에만 나와서 `/SCANNOW`, `/VERIFYONLY`, `/SCANFILE=`, `/VERIFYFILE=`를 따로 넣었습니다. 비슷한 글자 검색은 하지 않고, 목록을 만드는 동안 사용자가 친 명령은 실행하지 않습니다. PowerShell 이름 목록은 첫 검색 때 한 번만 읽습니다.
 
@@ -400,8 +400,8 @@ Windows에서 첫 단어를 치면 다음도 앞글자로 맞습니다.
 
 제출된 줄은 고치지 않고 새 셸 프로세스에 넘깁니다. 부모 cmd나 PowerShell 세션에 붙지 않고, 그 세션의 함수, 별칭, doskey, AutoRun, 내보내지 않은 셸 변수를 불러오지 않습니다.
 
-- Windows cmd 명령과 PATH 프로그램: `%SystemRoot%\System32\cmd.exe /d /c`와 제출된 줄. `/d`는 CMD AutoRun을 건너뜁니다.
-- PowerShell에만 있는 이름과 PowerShell처럼 보이는 줄(`$var = ...`, `if ($x)`, `[string]$x = ...`, `$_`, `@{`, `function`): `%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -Command`와 제출된 줄. 부모 PowerShell 세션은 아닙니다. 변수와 함수는 다음 제출까지 유지되지 않습니다. 줄 끝의 백틱은 다음 줄로 이어지지 않습니다.
+- Windows cmd 명령과 PATH 프로그램: System32 `cmd.exe /d /s /c`와 제출된 줄. System32 경로는 Windows가 알려 줍니다. 다른 곳을 가리키는 `SystemRoot`는 무시합니다. `/d`는 CMD AutoRun을 건너뛰고, `/s`는 줄 안에 있던 따옴표를 유지합니다. NUL 문자가 들어 있는 줄은 시작하지 않습니다.
+- PowerShell에만 있는 이름과 PowerShell처럼 보이는 줄(`$var = ...`, `if ($x)`, `[string]$x = ...`, `$_`, `@{`, `function`): System32 `WindowsPowerShell\v1.0\powershell.exe -NoProfile -Command`와 제출된 줄. 부모 PowerShell 세션은 아닙니다. 변수와 함수는 다음 제출까지 유지되지 않습니다. 줄 끝의 백틱은 다음 줄로 이어지지 않습니다.
 - Linux: `/bin/sh -c`와 제출된 줄. `/bin/sh`가 없으면 `/usr/bin/sh -c`입니다. bash 로그인 셸이 아닙니다.
 
 Python 프로세스가 가진 환경 변수(`PATH` 등)는 자식에 전달됩니다. 명령 안에서 `set`이나 `export`로 바꾼 값은 그 프로세스가 끝나면 사라집니다. 다음 제출은 새 셸입니다. 디렉터리를 다음 명령까지 유지하려면 이 프로그램의 `cd`를 사용합니다. 셸 안의 `cd`는 그 프로세스 안에서만 적용됩니다.

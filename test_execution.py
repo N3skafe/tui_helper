@@ -124,6 +124,9 @@ class DispatchTests(unittest.TestCase):
         self.assertNotIn("cmd.exe", str(args[0]).lower())
         self.assertIn("list disk", seen["body"])
         self.assertIn("exit", seen["body"])
+        script_path = str(seen["args"][2]).lower()
+        self.assertIn("tui_helper", script_path)
+        self.assertIn("scripts", script_path)
 
         error = OSError("elevation required")
         error.winerror = 740
@@ -249,6 +252,13 @@ class DispatchTests(unittest.TestCase):
         self.assertFalse(path.lower().startswith(r"c:\fake-windows"))
         self.assertTrue(path.lower().endswith("\\cmd.exe"))
         self.assertTrue(os.path.isfile(path))
+
+    def test_nul_command_is_not_started(self):
+        with mock.patch("execute.subprocess.Popen") as popen:
+            result = run_shell("echo hi\x00calc")
+        popen.assert_not_called()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("NUL", result.stderr)
 
     def test_unknown_switch_lookup_does_not_run_a_program(self):
         with mock.patch("commands.subprocess.run") as run:

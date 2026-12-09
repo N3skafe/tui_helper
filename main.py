@@ -41,6 +41,7 @@ commands
 
 shell
   Windows cmd          System32\\cmd.exe /d /s /c
+                       a NUL byte in the line is not run
   Windows PowerShell   System32 powershell.exe -NoProfile -Command
                        PowerShell-only names and syntax such as $var = ...
                        if ($x), [string]$x = ...
@@ -253,6 +254,18 @@ def step_nested(
     return "run", context, command
 
 
+def _diskpart_script_dir() -> str:
+    """A user-only folder. The public temp directory is not used."""
+    local = os.environ.get("LOCALAPPDATA")
+    if local:
+        folder = Path(local) / "tui_helper" / "scripts"
+    else:
+        folder = Path(tempfile.gettempdir()) / "tui_helper-scripts"
+    folder.mkdir(parents=True, exist_ok=True)
+    restrict_to_current_user(str(folder), directory=True)
+    return str(folder)
+
+
 def diskpart_body(text: str) -> str:
     """Drop a leading diskpart token. The rest is the script body."""
     tokens = tokenize(text)
@@ -273,7 +286,11 @@ def run_diskpart_script(body: str) -> CommandResult:
             "diskpart uses that permission."
         )
     script = body.strip() + "\r\nexit\r\n"
-    fd, path = tempfile.mkstemp(prefix="tui-diskpart-", suffix=".txt")
+    fd, path = tempfile.mkstemp(
+        prefix="tui-diskpart-",
+        suffix=".txt",
+        dir=_diskpart_script_dir(),
+    )
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\r\n") as handle:
             handle.write(script)
